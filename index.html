@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Madurai Meenakshi Temple in 3D</title>
+<meta name="description" content="Interactive 3D reconstruction of the Madurai Meenakshi Amman Temple. Orbit, zoom or walk around the painted south gopuram, the Golden Lotus Tank with its murals, and carved halls of yalis, Shiva pillars and goddesses, change the time of day and click a building for its dimensions.">
+<style>
+:root{--teal:#0f3b3c;--deep:#092728;--cream:#f6ead0;--gold:#e9b44c;--red:#c4472f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fc0d8;color:var(--cream);font:16px/1.45 Catamaran,"Noto Sans Tamil",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Catamaran:wght@400;600;800&display=swap">
+</head><body>
+<canvas id="c" aria-label="3D model of the temple. Drag to turn, scroll or pinch to zoom."></canvas>
+<style>
+header{position:fixed;left:0;top:0;padding:14px 18px 16px;background:#0f3b3cfa;max-width:100vw;border-bottom-right-radius:14px}
+h1{margin:0;font-size:clamp(19px,3.4vw,25px);line-height:1.1;font-weight:800}
+header p{margin:4px 0 0;font-size:15px}
+#info,header,footer{z-index:2}
+#info{position:fixed;right:0;top:0;width:min(330px,100vw);background:var(--teal);padding:16px 18px;border-bottom-left-radius:14px}
+#info h2{margin:0 40px 6px 0;font-size:20px;line-height:1.15}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:15px}
+#info dt{opacity:.8}#info dd{margin:0;font-weight:600}
+#info p{margin:9px 0 0;font-size:14px}
+#shut{position:absolute;right:4px;top:4px;width:44px;font-size:22px}
+@media(max-width:760px){header{border-radius:0;width:100%}#info{top:auto;bottom:var(--f,128px);border-radius:14px 14px 0 0}}
+</style>
+<header><h1>Madurai Meenakshi Temple</h1><p lang="ta">மதுரை மீனாட்சி அம்மன் கோயில்</p><div id="tools"></div></header>
+<section id="info" hidden aria-live="polite"><button id="shut" aria-label="Close details">×</button><h2></h2><dl></dl><p></p></section>
+<style>
+footer{position:fixed;left:0;right:0;bottom:0;background:#0f3b3cfa;display:flex;align-items:center;gap:6px 18px;padding:6px 14px;flex-wrap:wrap}
+#views{display:flex;overflow-x:auto;flex:1 1 620px;min-width:0;scrollbar-width:none}
+#views button,.t{padding:0 9px;font-size:15px;white-space:nowrap;border-radius:8px;font-weight:600}
+#views button:hover,.t:hover{background:#ffffff1f}
+[aria-pressed=true]{background:var(--gold)!important;color:var(--deep)}
+#sun{display:flex;align-items:center;gap:10px;font-weight:600}
+#hour{accent-color:var(--gold);width:140px;height:44px}
+#clock{min-width:74px}
+#hint{position:fixed;left:50%;bottom:calc(var(--f,88px) + 12px);transform:translateX(-50%);background:var(--deep);padding:7px 14px;border-radius:8px;font-size:15px;max-width:92vw;text-align:center}
+#pad{position:fixed;right:16px;bottom:calc(var(--f,60px) + 14px);display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+#pad button{background:var(--teal);border-radius:10px;height:52px;font-size:20px}
+.tag{position:fixed;left:0;top:0;background:var(--deep);padding:0 9px;border-radius:6px;font-size:14px;font-weight:600;white-space:nowrap;min-height:30px}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--teal);font-size:20px;font-weight:600;padding:24px}
+#tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:4px -8px -8px}#tools .t{min-height:38px}#hour{width:110px;height:38px}#sun{margin-left:9px}
+@media(min-width:761px){#views{flex-wrap:wrap;justify-content:center}#views button{min-height:38px}}
+@media(max-width:760px){#views{flex-basis:100%}#hint{bottom:calc(var(--f,106px) + 12px)}footer{padding:4px 8px}}
+[hidden]{display:none!important}
+</style>
+<div id="tags"></div>
+<div id="pad" hidden><span></span><button data-k="KeyW" aria-label="Walk forward">↑</button><span></span><button data-k="KeyA" aria-label="Step left">←</button><button data-k="KeyS" aria-label="Walk back">↓</button><button data-k="KeyD" aria-label="Step right">→</button></div>
+<div id="hint">Drag to turn, scroll or pinch to zoom, click a building for its details</div>
+<footer><div id="views" role="group" aria-label="Views"></div>
+<button class="t" id="walk" aria-pressed="false">Walk</button><button class="t" id="names" aria-pressed="false">Names</button><button class="t" id="detail">Detail: high</button>
+<label id="sun">Time <input id="hour" type="range" min="6.2" max="19.5" step="0.1" value="9.2"><span id="clock">9:12 am</span></label></footer>
+<div id="load">Building the temple…</div>
+<script>addEventListener('error',e=>{const l=document.getElementById('load');if(l)l.textContent='The 3D view could not start in this browser. Try a current version of Chrome, Edge, Firefox or Safari.'},true)</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./main.js"></script>
+</body></html>
